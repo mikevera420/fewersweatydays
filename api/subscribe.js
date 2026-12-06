@@ -9,8 +9,7 @@ async function saveToSupabase(payload) {
   // ("Allow anonymous lead capture") that grants INSERT to the anon role.
   const key = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY;
   if (!url || !key) {
-    console.warn('Supabase env vars missing; skipping CRM save');
-    return;
+    return 'skipped';
   }
   try {
     const res = await fetch(`${url}/rest/v1/contacts`, {
@@ -23,13 +22,16 @@ async function saveToSupabase(payload) {
       },
       body: JSON.stringify(payload),
     });
-    if (!res.ok) {
-      const txt = await res.text();
-      console.error('Supabase save failed:', res.status, txt.slice(0, 200));
-    }
+    return res.ok ? 'saved' : 'failed';
   } catch (err) {
-    console.error('Supabase save error:', err.message);
+    return 'failed';
   }
+}
+
+function logSubscribe(result, mc, mcTitle, supabase) {
+  const mcVal = mc == null || mc === '' ? '-' : mc;
+  const titleVal = mcTitle == null || mcTitle === '' ? '-' : mcTitle;
+  console.log(`subscribe result=${result} mc=${mcVal} mc_title=${titleVal} supabase=${supabase}`);
 }
 
 export default async function handler(req, res) {
@@ -40,6 +42,7 @@ export default async function handler(req, res) {
   const { first_name, email } = req.body || {};
 
   if (!email) {
+    logSubscribe('invalid', '-', '-', 'skipped');
     return res.status(400).json({ error: 'Please provide an email address.' });
   }
 
@@ -47,11 +50,12 @@ export default async function handler(req, res) {
   const sanitizedEmail = String(email).trim().toLowerCase();
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(sanitizedEmail)) {
+    logSubscribe('invalid', '-', '-', 'skipped');
     return res.status(400).json({ error: 'Please provide a valid email address.' });
   }
 
   if (!process.env.MAILCHIMP_API_KEY) {
-    console.error('MAILCHIMP_API_KEY missing');
+    logSubscribe('error', '-', '-', 'skipped');
     return res.status(500).json({ error: 'Server misconfigured' });
   }
 
@@ -65,6 +69,13 @@ export default async function handler(req, res) {
       SFUNNEL: 'hh',
     },
     tags: ['hh'],
+  };
+
+  const contact = {
+    first_name: sanitizedFirstName,
+    email: sanitizedEmail,
+    source_funnel: 'hh_funnel',
+    stage: 'lead',
   };
 
   try {
@@ -83,7 +94,8 @@ export default async function handler(req, res) {
     const data = await response.json();
 
     if (!response.ok && data.title !== 'Member Exists') {
-      console.error('Mailchimp error:', data);
+      const supabase = await saveToSupabase(contact);
+      logSubscribe('mc_reject', response.status, data.title, supabase);
       return res.status(500).json({ error: data.detail || 'Subscription failed' });
     }
 
@@ -115,21 +127,17 @@ export default async function handler(req, res) {
           }
         );
       } catch (tagErr) {
-        console.error('Tag-on-existing error:', tagErr.message);
+        // Keep the single status log line; do not log addresses or names.
       }
     }
 
-    // Save to Supabase CRM (non-blocking)
-    await saveToSupabase({
-      first_name: sanitizedFirstName,
-      email: sanitizedEmail,
-      source_funnel: 'hh_funnel',
-      stage: 'lead',
-    });
+    const supabase = await saveToSupabase(contact);
+    const result = data.title === 'Member Exists' ? 'exists' : 'ok';
+    logSubscribe(result, response.status, data.title, supabase);
 
     return res.status(200).json({ success: true });
   } catch (error) {
-    console.error('Network error:', error);
+    logSubscribe('error', '-', '-', 'skipped');
     return res.status(500).json({ error: 'Network error' });
   }
 }
