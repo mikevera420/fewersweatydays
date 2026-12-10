@@ -10,6 +10,8 @@ export default function PostCTA() {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<Status>('idle');
   const [errorMessage, setErrorMessage] = useState('');
+  // Missing emailSent (older server) keeps the old "Check your email" text.
+  const [emailSent, setEmailSent] = useState(true);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -31,6 +33,7 @@ export default function PostCTA() {
         throw new Error(data.error || 'Something went wrong. Try again.');
       }
 
+      setEmailSent(data.emailSent !== false);
       setStatus('success');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong. Try again.';
@@ -46,12 +49,20 @@ export default function PostCTA() {
       <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
         {status === 'success' ? (
           <>
-            <h3 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '0.5rem' }}>
-              Check your email.
-            </h3>
-            <p style={{ opacity: 0.65, fontSize: '0.9rem' }}>
-              The Mechanism Guide is on its way to your inbox.
-            </p>
+            {emailSent ? (
+              <>
+                <h3 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '0.5rem' }}>
+                  Check your email.
+                </h3>
+                <p style={{ opacity: 0.65, fontSize: '0.9rem' }}>
+                  The Mechanism Guide is on its way to your inbox.
+                </p>
+              </>
+            ) : (
+              <h3 style={{ fontSize: '1.2rem', fontWeight: 700, marginBottom: '0.5rem' }}>
+                Thanks, you're on the list.
+              </h3>
+            )}
           </>
         ) : (
           <>

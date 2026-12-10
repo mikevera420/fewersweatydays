@@ -60,7 +60,7 @@ const FAIL_MESSAGE = 'We could not complete your signup. Please try again in a m
 // it worked (we hold the lead). If nothing was saved anywhere, return a neutral error.
 function respondAfterMailchimpFailure(res, sb) {
   if (sb.state === 'saved') {
-    return res.status(200).json({ success: true, message: OK_MESSAGE });
+    return res.status(200).json({ success: true, emailSent: false, message: OK_MESSAGE });
   }
   return res.status(500).json({ error: FAIL_MESSAGE });
 }
@@ -172,7 +172,7 @@ export default async function handler(req, res) {
     }
 
     logSubscribe(memberExists ? 'exists' : 'ok', response.status, data.title, sb);
-    return res.status(200).json({ success: true });
+    return res.status(200).json({ success: true, emailSent: true });
   } catch (error) {
     // Mailchimp fetch threw (network error or timeout). The lead is already saved above.
     logSubscribe('error', '-', 'mailchimp_unreachable', sb);

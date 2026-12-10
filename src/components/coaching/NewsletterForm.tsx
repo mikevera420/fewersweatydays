@@ -8,6 +8,8 @@ export default function NewsletterForm() {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<Status>('idle');
   const [errorMessage, setErrorMessage] = useState('');
+  // Missing emailSent (older server) keeps the old "Check your email" text.
+  const [emailSent, setEmailSent] = useState(true);
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -32,6 +34,7 @@ export default function NewsletterForm() {
         throw new Error(data.error || 'Something went wrong. Try again.');
       }
 
+      setEmailSent(data.emailSent !== false);
       setStatus('success');
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Something went wrong. Try again.';
@@ -46,10 +49,16 @@ export default function NewsletterForm() {
         <ScrollReveal>
           {status === 'success' ? (
             <div className="newsletter-success">
-              <h2 className="newsletter-headline">Check your email.</h2>
-              <p className="newsletter-sub">
-                The Mechanism Guide is on its way to your inbox. If you don't see it in a few minutes, check your spam folder.
-              </p>
+              {emailSent ? (
+                <>
+                  <h2 className="newsletter-headline">Check your email.</h2>
+                  <p className="newsletter-sub">
+                    The Mechanism Guide is on its way to your inbox. If you don't see it in a few minutes, check your spam folder.
+                  </p>
+                </>
+              ) : (
+                <h2 className="newsletter-headline">Thanks, you're on the list.</h2>
+              )}
             </div>
           ) : (
             <>
