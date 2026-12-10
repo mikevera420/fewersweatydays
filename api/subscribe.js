@@ -24,7 +24,9 @@ async function saveToSupabase(payload) {
       body: JSON.stringify(payload),
       signal: AbortSignal.timeout(8000),
     });
-    return { state: res.ok ? 'saved' : 'failed', http: res.status };
+    // 409 means the contact is already in the table (duplicate), so the lead is held.
+    const state = res.ok ? 'saved' : (res.status === 409 ? 'exists' : 'failed');
+    return { state: state, http: res.status };
   } catch (err) {
     return { state: 'failed', http: '-' };
   }
@@ -40,12 +42,13 @@ function cleanTitle(title) {
 // One line per request. Fields only: never addresses, names or Mailchimp detail.
 function logSubscribe(result, mc, mcTitle, sb) {
   const mcVal = mc == null || mc === '' ? '-' : mc;
+  const held = sb.state === 'saved' || sb.state === 'exists';
   let line = 'subscribe result=' + result + ' mc=' + mcVal + ' mc_title=' + cleanTitle(mcTitle) +
     ' supabase=' + sb.state + ' sb_status=' + sb.http;
-  if (sb.state !== 'saved') {
+  if (!held) {
     line += ' ALERT lead_not_saved';
   }
-  if (sb.state === 'saved') {
+  if (held) {
     console.log(line);
   } else {
     console.error(line);
@@ -59,7 +62,7 @@ const FAIL_MESSAGE = 'We could not complete your signup. Please try again in a m
 // Mailchimp could not take the signup. If the lead is saved, tell the visitor
 // it worked (we hold the lead). If nothing was saved anywhere, return a neutral error.
 function respondAfterMailchimpFailure(res, sb) {
-  if (sb.state === 'saved') {
+  if (sb.state === 'saved' || sb.state === 'exists') {
     return res.status(200).json({ success: true, emailSent: false, message: OK_MESSAGE });
   }
   return res.status(500).json({ error: FAIL_MESSAGE });
