@@ -1,6 +1,11 @@
 // /book: counts $1 call clicks without touching Healthie, then 302s to the booking page.
 // Logs one line per hit. Nothing personal: no IP, no user agent, no cookies, no query beyond the tags below.
 // The /book path is rewritten to this function in vercel.json.
+// Each click is also written to the book-clicks Worker (D1). The redirect never waits on that write.
+
+import { waitUntil } from '@vercel/functions';
+
+const STORE_URL = 'https://book-clicks.vera-tracking.workers.dev/click';
 
 const SITE = 'fsd';
 const HEALTHIE_BASE =
@@ -60,6 +65,26 @@ export default function handler(req, res) {
     ' bot=' + bot +
     ' ts=' + new Date().toISOString()
   );
+
+  // Durable copy. Same fields as the log line. Runs after the redirect is sent, 1.2 s cap, failure is only logged.
+  const storeKey = process.env.BOOK_CLICKS_KEY;
+  if (storeKey) {
+    const row = {
+      site: SITE, path: '/book', src: src,
+      utm_source: tags.utm_source, utm_medium: tags.utm_medium, utm_campaign: tags.utm_campaign,
+      utm_content: tags.utm_content, utm_term: tags.utm_term,
+      ref: refLabel(req.headers.referer), bot: bot, ts: new Date().toISOString(),
+    };
+    const write = fetch(STORE_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-book-key': storeKey },
+      body: JSON.stringify(row),
+      signal: AbortSignal.timeout(1200),
+    })
+      .then((r) => { if (!r.ok) console.warn('book_store status=' + r.status); })
+      .catch(() => { console.warn('book_store failed'); });
+    try { waitUntil(write); } catch (err) { /* no waitUntil: the write is best effort */ }
+  }
 
   let target = HEALTHIE_BASE;
   for (const key of UTM_KEYS) {
