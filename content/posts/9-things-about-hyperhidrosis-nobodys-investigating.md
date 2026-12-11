@@ -105,7 +105,7 @@ The phrase "fewer sweaty days" is a quality-of-life aspiration. This series is b
 
 The investigations are always free. That's the work.
 
-If you want a coaching conversation, the $1 discovery call is where that starts. [Book one here.](https://secure.gethealthie.com/appointments/embed_appt?dietitian_id=3464974&require_offering=true&offering_id=229095&hide_package_images=false&primary_color=000000)
+If you want a coaching conversation, the $1 discovery call is where that starts. [Book one here.](/book?src=fsd-9things)
 
 **The investigations are what I'm doing about it. The coaching is how I walk with people through it.**
 
