@@ -51,6 +51,12 @@
       "permanent": true
     }
   ],
+  "rewrites": [
+    {
+      "source": "/book",
+      "destination": "/api/book"
+    }
+  ],
   "headers": [
     {
       "source": "/sitemap.xml",

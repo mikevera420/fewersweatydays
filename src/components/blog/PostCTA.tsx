@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { trackBookingLinkClick } from '../../lib/analytics';
 
-const HEALTHIE_URL =
-  'https://secure.gethealthie.com/appointments/embed_appt?dietitian_id=3464974&require_offering=true&offering_id=245235&hide_package_images=false&primary_color=000000';
+// Goes through our own /book route so clicks are counted (src fsd-blog-footer), then on to Healthie.
+const HEALTHIE_URL = '/book?src=fsd-blog-footer';
 
 type Status = 'idle' | 'submitting' | 'success' | 'error';
 

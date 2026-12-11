@@ -23,6 +23,8 @@ const priceComparisons = [
 
 export default function WorkWithMe() {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  // Button goes through our own /book route so clicks are counted (src fsd-workwithme-bottom). The embed keeps the direct URL.
+  const bookHref = '/book?src=fsd-workwithme-bottom';
   const healthieUrl = 'https://secure.gethealthie.com/appointments/embed_appt?dietitian_id=3464974&require_offering=true&offering_id=245235&hide_package_images=false&primary_color=000000';
 
   useEffect(() => { window.scrollTo(0, 0); }, []);
@@ -155,7 +157,7 @@ export default function WorkWithMe() {
             <p className="cta-body">45 minutes with someone who actually understands what you're dealing with. That's all this is.</p>
           </ScrollReveal>
           <ScrollReveal delay={0.2}>
-            <a href={healthieUrl} target="_blank" rel="noopener noreferrer" className="cta-btn-primary cta-btn-large alive" data-cursor-hover onClick={() => trackBookingLinkClick('work_with_me_bottom')}>Book a $1 Strategy Session</a>
+            <a href={bookHref} target="_blank" rel="noopener noreferrer" className="cta-btn-primary cta-btn-large alive" data-cursor-hover onClick={() => trackBookingLinkClick('work_with_me_bottom')}>Book a $1 Strategy Session</a>
           </ScrollReveal>
           <ScrollReveal delay={0.3}>
             <p className="cta-fine-print">45 minutes. $1. No obligation. Just answers.</p>
